@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#070b12" />
+  <title>Mission 2027: Blueprint Lab — Class 12 Science</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="viewport">
+    <div class="app-shell" id="appShell">
+
+      <div class="rotate-bar">
+        <span>16:9 Landscape Full-Screen me best dikhta hai</span>
+        <button type="button" class="t-btn btn-gold btn-sm" data-action="fullscreen">Rotate + Full</button>
+      </div>
+
+      <!-- TOP BAR -->
+      <header class="hud-bar">
+        <div class="hud-left">
+          <div class="brand-badge">M27</div>
+          <div style="min-width:0;">
+            <div class="hud-title" id="headerTitle">Blueprint Lab</div>
+            <div class="hud-sub" id="headerSub">Bihar Board Class 12 • 2027</div>
+          </div>
+        </div>
+        <div class="hud-center">
+          <select id="chapterSelect" class="chip-select" aria-label="Select Chapter"></select>
+        </div>
+        <div class="hud-right">
+          <span class="pill tabular" id="masteryPill">0 / 15</span>
+          <button type="button" class="icon-btn" id="formulaBtn" data-action="open-formulas" title="Formula Sheet">∑</button>
+          <button type="button" class="icon-btn" id="voiceToggleBtn" data-action="toggle-voice" title="Voice ON/OFF">🔊</button>
+          <button type="button" class="icon-btn" data-action="fullscreen" title="Fullscreen">⛶</button>
+        </div>
+      </header>
+
+      <!-- MAIN 16:9 WORKSPACE -->
+      <main class="workspace">
+        <!-- LEFT PANEL: QUESTION LIST -->
+        <aside class="side-list">
+          <div class="filter-row">
+            <button type="button" class="chip selected" data-action="set-filter" data-filter="all">All</button>
+            <button type="button" class="chip" data-action="set-filter" data-filter="2">2-Mark</button>
+            <button type="button" class="chip" data-action="set-filter" data-filter="5">5-Mark</button>
+            <button type="button" class="chip" data-action="set-filter" data-filter="saved">★ Saved</button>
+          </div>
+          <input type="search" id="searchInput" class="search-box" placeholder="Search question..." />
+          <div class="q-list" id="qList"></div>
+        </aside>
+
+        <!-- CENTER/RIGHT: LAB STAGE -->
+        <section class="lab-stage" id="labStage">
+          <div class="stage-head">
+            <div>
+              <span class="marks-badge" id="qMarksBadge">2-Mark</span>
+              <span class="q-tag" id="qTag">Chapter 1</span>
+            </div>
+            <div style="display:flex;gap:6px;">
+              <button type="button" class="t-btn btn-ghost btn-sm" id="bookmarkBtn" data-action="toggle-bookmark">☆ Save</button>
+              <button type="button" class="t-btn btn-green btn-sm" id="masterBtn" data-action="toggle-master">✔ Master</button>
+            </div>
+          </div>
+
+          <h2 class="q-heading" id="qHeading">Select a question to begin</h2>
+
+          <!-- MODE TABS -->
+          <div class="mode-tabs">
+            <button type="button" class="tab-btn active" data-action="set-tab" data-tab="notes">📖 Notes &amp; Diagram</button>
+            <button type="button" class="tab-btn" data-action="set-tab" data-tab="copy">📝 Board Copy View</button>
+            <button type="button" class="tab-btn" data-action="set-tab" data-tab="proof">🧩 Proof Sequencer</button>
+          </div>
+
+          <!-- TAB CONTENT -->
+          <div class="stage-body">
+            <!-- NOTES & DIAGRAM -->
+            <div id="tabNotes" class="tab-pane">
+              <div class="diagram-box hidden" id="diagramBox"></div>
+              <div class="drama-box" id="notesBox"></div>
+              <div class="action-row">
+                <button type="button" class="t-btn btn-cyan btn-sm" id="speakBtn" data-action="speak-current">🔊 Suno (Smooth Voice)</button>
+                <button type="button" class="t-btn btn-ghost btn-sm" data-action="stop-voice">⏹ Stop</button>
+              </div>
+            </div>
+
+            <!-- BOARD COPY VIEW -->
+            <div id="tabCopy" class="tab-pane hidden">
+              <div class="board-sheet" id="boardSheet"></div>
+            </div>
+
+            <!-- PROOF SEQUENCER -->
+            <div id="tabProof" class="tab-pane hidden">
+              <div style="font-size:12.5px;color:#93a2ba;margin-bottom:6px;">
+                Sahi order me steps par tap karein (1 → 2 → 3...) aur <strong>5/5 Mastered</strong> badge paayein:
+              </div>
+              <div class="proof-slots" id="proofSlots"></div>
+              <div class="proof-pool" id="proofPool"></div>
+              <div class="action-row">
+                <button type="button" class="t-btn btn-ghost btn-sm" data-action="reset-proof">↺ Reset Steps</button>
+                <button type="button" class="t-btn btn-gold btn-sm" data-action="check-proof">Check Order</button>
+                <span class="stamp hidden" id="proofStamp">EXCELLENT • 5/5!</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="stage-foot">
+            <button type="button" class="t-btn btn-ghost btn-sm" data-action="prev-q">◂ Prev</button>
+            <span class="tabular" style="font-size:12px;color:#93a2ba;" id="qCounter">1 / 15</span>
+            <button type="button" class="t-btn btn-gold btn-sm" data-action="next-q">Next ▸</button>
+          </div>
+        </section>
+      </main>
+
+      <!-- FORMULA SHEET MODAL -->
+      <div class="overlay hidden" id="formulaOverlay" role="dialog" aria-modal="true">
+        <div class="modal">
+          <div class="modal-head">
+            <h2 id="formulaModalTitle">Formula Revision Sheet</h2>
+            <button type="button" class="icon-btn" data-action="close-formulas">✕</button>
+          </div>
+          <div class="modal-body" id="formulaList"></div>
+        </div>
+      </div>
+
+      <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    </div>
+  </div>
+
+  <!-- SUBJECT DATA PACKS (Add new subjects right here!) -->
+  <script src="subjects/registry.js"></script>
+  <script src="subjects/physics-ch1.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
