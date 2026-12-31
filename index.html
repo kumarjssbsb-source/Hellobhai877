@@ -1,135 +1,1414 @@
 <!DOCTYPE html>
 <html lang="hi">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#070b12" />
-  <title>Mission 2027: Blueprint Lab — Class 12 Science</title>
-  <link rel="stylesheet" href="style.css" />
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>विज्ञानसिनेमा (VigyanCinema) — कक्षा 12 PCMB</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+  :root {
+    --bg-home: #06080f;
+    --bg-chem: #05070b;
+    --bg-phys: #05080f;
+    --bg-bio: #030a07;
+    --bg-math: #050614;
+    --surface: rgba(255, 255, 255, 0.045);
+    --border: rgba(255, 255, 255, 0.11);
+    --text: #f3f6fc;
+    --muted: #9aa7bd;
+    --accent: #38bdf8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    width: 100%; height: 100%;
+    background: var(--bg-home);
+    color: var(--text);
+    font-family: 'Noto Sans Devanagari', 'Inter', system-ui, -apple-system, sans-serif;
+    overflow: hidden;
+    user-select: none;
+  }
+
+  /* Views */
+  .view {
+    position: fixed; inset: 0;
+    display: none; flex-direction: column;
+    overflow-y: auto;
+    transition: opacity 0.3s ease;
+  }
+  .view.active { display: flex; }
+
+  /* Top Bar */
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(6, 8, 15, 0.82);
+    backdrop-filter: blur(12px);
+    position: sticky; top: 0; z-index: 30;
+    gap: 10px;
+  }
+  .brand {
+    display: flex; align-items: center; gap: 10px;
+    font-weight: 800; font-size: 1.05rem; letter-spacing: 0.2px;
+  }
+  .brand-dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: linear-gradient(135deg, #38bdf8, #818cf8);
+    box-shadow: 0 0 12px #38bdf8;
+  }
+  .btn-pill {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 7px 14px;
+    border-radius: 999px;
+    font-size: 0.82rem; font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    display: inline-flex; align-items: center; gap: 6px;
+    transition: background 0.2s, border-color 0.2s, transform 0.15s;
+  }
+  .btn-pill:hover { background: rgba(255,255,255,0.1); border-color: rgba(255,255,255,0.25); }
+  .btn-pill:active { transform: scale(0.96); }
+
+  /* Home Screen */
+  .home-wrap {
+    max-width: 960px; width: 100%; margin: 0 auto;
+    padding: 28px 18px 48px;
+  }
+  .hero-badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 0.78rem; font-weight: 600; color: #7dd3fc;
+    background: rgba(56, 189, 248, 0.1);
+    border: 1px solid rgba(56, 189, 248, 0.28);
+    padding: 5px 12px; border-radius: 999px;
+    margin-bottom: 14px;
+  }
+  .hero-title {
+    font-size: clamp(1.65rem, 5vw, 2.5rem);
+    font-weight: 800; line-height: 1.25; margin-bottom: 10px;
+  }
+  .hero-sub {
+    color: var(--muted); font-size: 0.95rem; line-height: 1.6;
+    max-width: 640px; margin-bottom: 26px;
+  }
+  .subject-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 14px;
+  }
+  .subject-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 20px;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.2s, border-color 0.2s, background 0.2s;
+  }
+  .subject-card:hover {
+    transform: translateY(-3px);
+    background: rgba(255,255,255,0.07);
+    border-color: var(--card-accent);
+  }
+  .subject-icon {
+    width: 44px; height: 44px; border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.3rem; font-weight: 800;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.12);
+    color: var(--card-accent);
+    margin-bottom: 14px;
+  }
+  .subject-name { font-size: 1.15rem; font-weight: 700; margin-bottom: 4px; }
+  .subject-en { font-size: 0.78rem; color: var(--muted); margin-bottom: 12px; }
+  .subject-meta {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 0.76rem; color: var(--card-accent); font-weight: 600;
+    padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.07);
+  }
+
+  /* Hub Screen */
+  .hub-wrap { max-width: 820px; width: 100%; margin: 0 auto; padding: 24px 18px 48px; }
+  .hub-header { margin-bottom: 22px; }
+  .hub-tag { font-size: 0.8rem; font-weight: 700; letter-spacing: 0.5px; margin-bottom: 6px; }
+  .hub-title { font-size: clamp(1.45rem, 4.5vw, 2rem); font-weight: 800; margin-bottom: 6px; }
+  .hub-desc { color: var(--muted); font-size: 0.9rem; line-height: 1.55; }
+  .chapter-list { display: flex; flex-direction: column; gap: 12px; }
+  .chapter-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 18px;
+    display: flex; align-items: center; justify-content: space-between; gap: 14px;
+    flex-wrap: wrap;
+  }
+  .chapter-card.live { border-color: rgba(255,255,255,0.22); background: rgba(255,255,255,0.06); }
+  .chapter-card.soon { opacity: 0.55; }
+  .ch-num { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 4px; }
+  .ch-name { font-size: 1.05rem; font-weight: 700; margin-bottom: 4px; }
+  .ch-sub { font-size: 0.82rem; color: var(--muted); }
+  .play-cta {
+    border: none; color: #05070b; font-weight: 800;
+    padding: 10px 18px; border-radius: 999px;
+    font-size: 0.85rem; cursor: pointer; font-family: inherit;
+    display: inline-flex; align-items: center; gap: 6px;
+    transition: transform 0.15s, filter 0.2s;
+  }
+  .play-cta:hover { filter: brightness(1.1); }
+  .play-cta:active { transform: scale(0.96); }
+  .soon-badge {
+    font-size: 0.74rem; padding: 5px 10px; border-radius: 999px;
+    border: 1px solid var(--border); color: var(--muted);
+  }
+
+  /* Cinema Player */
+  #view-player {
+    overflow: hidden;
+    background: var(--bg-chem);
+  }
+  .player-top {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 16px; z-index: 20; gap: 10px;
+  }
+  .player-crumb {
+    display: flex; align-items: center; gap: 8px; min-width: 0;
+  }
+  .crumb-text {
+    font-size: 0.84rem; font-weight: 600; color: #d8e2f0;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .scene-head {
+    text-align: center; padding: 4px 18px 8px; z-index: 15;
+  }
+  .scene-kicker {
+    font-size: 0.75rem; font-weight: 700; letter-spacing: 0.8px;
+    text-transform: uppercase; margin-bottom: 4px;
+  }
+  .scene-title {
+    font-size: clamp(1.2rem, 4.4vw, 1.85rem);
+    font-weight: 800; line-height: 1.25;
+  }
+
+  /* Stage */
+  .stage-area {
+    flex: 1; position: relative; min-height: 220px;
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+  }
+  #stage-2d, #stage-3d {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    display: none;
+  }
+  #stage-2d.active, #stage-3d.active { display: block; }
+  #stage-3d { cursor: grab; touch-action: none; }
+  #stage-3d:active { cursor: grabbing; }
+  .drag-hint {
+    position: absolute; top: 8px; right: 14px;
+    font-size: 0.7rem; color: rgba(255,255,255,0.45);
+    background: rgba(0,0,0,0.35); padding: 4px 10px; border-radius: 999px;
+    pointer-events: none; z-index: 12; display: none;
+  }
+  .drag-hint.show { display: block; }
+
+  /* 3D Projected Labels */
+  #labels-3d {
+    position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 10;
+  }
+  .lbl3d {
+    position: absolute; transform: translate(-50%, -50%);
+    font-size: 0.74rem; font-weight: 700;
+    padding: 3px 8px; border-radius: 6px;
+    background: rgba(5, 8, 15, 0.78);
+    border: 1px solid rgba(255,255,255,0.16);
+    white-space: nowrap;
+    transition: opacity 0.2s;
+  }
+
+  /* Pure Math Motion Stage (Zero Tofu Boxes) */
+  #stage-math {
+    position: absolute; inset: 0;
+    display: none; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 12px 18px; gap: 12px;
+  }
+  #stage-math.active { display: flex; }
+  .math-hero {
+    display: flex; align-items: center; justify-content: center; gap: 18px;
+    font-size: clamp(1.9rem, 7vw, 3.2rem); font-weight: 800;
+  }
+  .frac {
+    display: inline-flex; flex-direction: column; align-items: center;
+    vertical-align: middle; line-height: 1.05; margin: 0 3px;
+  }
+  .frac-num { border-bottom: 2px solid currentColor; padding: 0 5px 2px; }
+  .frac-den { padding: 2px 5px 0; }
+  .math-step {
+    width: 100%; max-width: 520px;
+    padding: 10px 14px; border-radius: 12px;
+    background: rgba(255,255,255,0.035);
+    border: 1px solid rgba(255,255,255,0.09);
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    font-size: clamp(0.92rem, 3.3vw, 1.12rem);
+    opacity: 0.25; transform: translateY(8px);
+    transition: opacity 0.45s ease, transform 0.45s ease, border-color 0.45s ease, background 0.45s ease;
+  }
+  .math-step.lit {
+    opacity: 1; transform: translateY(0);
+    border-color: rgba(167, 139, 250, 0.55);
+    background: rgba(139, 92, 246, 0.12);
+  }
+  .math-step-tag {
+    font-size: 0.72rem; font-weight: 700; color: #c4b5fd;
+    white-space: nowrap;
+  }
+  .math-eq { font-family: 'Inter', sans-serif; font-weight: 700; letter-spacing: 0.3px; }
+  .cycle-box {
+    display: flex; flex-direction: column; align-items: center; gap: 12px;
+    width: 100%; max-width: 440px;
+  }
+  .cycle-node {
+    padding: 12px 22px; border-radius: 14px; font-weight: 800; font-size: 1.15rem;
+    border: 1.5px solid rgba(167, 139, 250, 0.5);
+    background: rgba(139, 92, 246, 0.12);
+  }
+  .cycle-arrows {
+    display: flex; width: 100%; justify-content: space-around; font-size: 0.85rem; font-weight: 700;
+  }
+
+  /* Bottom Info + Controls */
+  .info-strip {
+    padding: 8px 18px 10px;
+    text-align: center; z-index: 15;
+    max-width: 680px; margin: 0 auto; width: 100%;
+  }
+  .formula-line {
+    font-family: 'Inter', 'Noto Sans Devanagari', sans-serif;
+    font-size: clamp(0.86rem, 3.1vw, 1.02rem);
+    font-weight: 700;
+    margin-bottom: 6px;
+    display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 14px;
+  }
+  .formula-chip {
+    white-space: nowrap;
+    padding: 3px 10px; border-radius: 8px;
+    background: rgba(255,255,255,0.055);
+    border: 1px solid rgba(255,255,255,0.1);
+  }
+  .why-line {
+    font-size: clamp(0.8rem, 2.9vw, 0.92rem);
+    color: #cbd5e1; line-height: 1.5;
+  }
+
+  .controls-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px;
+    padding: 10px 14px 16px;
+    max-width: 680px; width: 100%; margin: 0 auto;
+    z-index: 20;
+  }
+  .play-btn {
+    background: rgba(255,255,255,0.07);
+    border: 1px solid rgba(255,255,255,0.2);
+    color: var(--text);
+    padding: 8px 14px; border-radius: 999px;
+    font-size: 0.82rem; font-weight: 700;
+    cursor: pointer; font-family: inherit;
+    min-width: 92px;
+  }
+  .dots-row {
+    display: flex; align-items: center; justify-content: center;
+    gap: 7px; flex: 1; flex-wrap: wrap;
+  }
+  .dot {
+    width: 8px; height: 8px; border-radius: 999px;
+    background: rgba(255,255,255,0.22);
+    border: none; cursor: pointer; padding: 0;
+    transition: width 0.25s, background 0.25s;
+  }
+  .dot.active { width: 24px; background: var(--accent); }
+  .speed-row { display: flex; align-items: center; gap: 4px; }
+  .spd-btn {
+    background: transparent; border: 1px solid transparent;
+    color: var(--muted); font-size: 0.75rem; font-weight: 700;
+    padding: 5px 8px; border-radius: 999px; cursor: pointer;
+    font-family: 'Inter', sans-serif;
+  }
+  .spd-btn.active {
+    color: var(--text);
+    background: rgba(255,255,255,0.09);
+    border-color: var(--accent);
+  }
+  .progress-track {
+    height: 3px; width: 100%; background: rgba(255,255,255,0.08);
+  }
+  .progress-fill {
+    height: 100%; width: 0%; background: var(--accent);
+    transition: width 0.1s linear;
+  }
+</style>
 </head>
 <body>
-  <div class="viewport">
-    <div class="app-shell" id="appShell">
 
-      <div class="rotate-bar">
-        <span>16:9 Landscape Full-Screen me best dikhta hai</span>
-        <button type="button" class="t-btn btn-gold btn-sm" data-action="fullscreen">Rotate + Full</button>
-      </div>
+<!-- ==================== VIEW 1: HOME ==================== -->
+<section id="view-home" class="view active">
+  <header class="topbar">
+    <div class="brand"><span class="brand-dot"></span><span data-i18n="brand">विज्ञानसिनेमा</span></div>
+    <button class="btn-pill" id="lang-home">हिंदी / EN</button>
+  </header>
+  <main class="home-wrap">
+    <div class="hero-badge" data-i18n="badge">कक्षा 12 विज्ञान (PCMB) • सिनेमा विज़ुअल लर्निंग</div>
+    <h1 class="hero-title" data-i18n="heroTitle">कठिन विज्ञान को मूवी की तरह समझें</h1>
+    <p class="hero-sub" data-i18n="heroSub">रसायन विज्ञान, भौतिक विज्ञान, जीव विज्ञान और गणित—हर विषय के लिए अलग इंटरैक्टिव विज़ुअल स्टाइल, शुद्ध हिंदी और स्मार्ट टाइमिंग के साथ।</p>
 
-      <!-- TOP BAR -->
-      <header class="hud-bar">
-        <div class="hud-left">
-          <div class="brand-badge">M27</div>
-          <div style="min-width:0;">
-            <div class="hud-title" id="headerTitle">Blueprint Lab</div>
-            <div class="hud-sub" id="headerSub">Bihar Board Class 12 • 2027</div>
-          </div>
-        </div>
-        <div class="hud-center">
-          <select id="chapterSelect" class="chip-select" aria-label="Select Chapter"></select>
-        </div>
-        <div class="hud-right">
-          <span class="pill tabular" id="masteryPill">0 / 15</span>
-          <button type="button" class="icon-btn" id="formulaBtn" data-action="open-formulas" title="Formula Sheet">∑</button>
-          <button type="button" class="icon-btn" id="voiceToggleBtn" data-action="toggle-voice" title="Voice ON/OFF">🔊</button>
-          <button type="button" class="icon-btn" data-action="fullscreen" title="Fullscreen">⛶</button>
-        </div>
-      </header>
+    <div class="subject-grid" id="subject-grid"></div>
+  </main>
+</section>
 
-      <!-- MAIN 16:9 WORKSPACE -->
-      <main class="workspace">
-        <!-- LEFT PANEL: QUESTION LIST -->
-        <aside class="side-list">
-          <div class="filter-row">
-            <button type="button" class="chip selected" data-action="set-filter" data-filter="all">All</button>
-            <button type="button" class="chip" data-action="set-filter" data-filter="2">2-Mark</button>
-            <button type="button" class="chip" data-action="set-filter" data-filter="5">5-Mark</button>
-            <button type="button" class="chip" data-action="set-filter" data-filter="saved">★ Saved</button>
-          </div>
-          <input type="search" id="searchInput" class="search-box" placeholder="Search question..." />
-          <div class="q-list" id="qList"></div>
-        </aside>
-
-        <!-- CENTER/RIGHT: LAB STAGE -->
-        <section class="lab-stage" id="labStage">
-          <div class="stage-head">
-            <div>
-              <span class="marks-badge" id="qMarksBadge">2-Mark</span>
-              <span class="q-tag" id="qTag">Chapter 1</span>
-            </div>
-            <div style="display:flex;gap:6px;">
-              <button type="button" class="t-btn btn-ghost btn-sm" id="bookmarkBtn" data-action="toggle-bookmark">☆ Save</button>
-              <button type="button" class="t-btn btn-green btn-sm" id="masterBtn" data-action="toggle-master">✔ Master</button>
-            </div>
-          </div>
-
-          <h2 class="q-heading" id="qHeading">Select a question to begin</h2>
-
-          <!-- MODE TABS -->
-          <div class="mode-tabs">
-            <button type="button" class="tab-btn active" data-action="set-tab" data-tab="notes">📖 Notes &amp; Diagram</button>
-            <button type="button" class="tab-btn" data-action="set-tab" data-tab="copy">📝 Board Copy View</button>
-            <button type="button" class="tab-btn" data-action="set-tab" data-tab="proof">🧩 Proof Sequencer</button>
-          </div>
-
-          <!-- TAB CONTENT -->
-          <div class="stage-body">
-            <!-- NOTES & DIAGRAM -->
-            <div id="tabNotes" class="tab-pane">
-              <div class="diagram-box hidden" id="diagramBox"></div>
-              <div class="drama-box" id="notesBox"></div>
-              <div class="action-row">
-                <button type="button" class="t-btn btn-cyan btn-sm" id="speakBtn" data-action="speak-current">🔊 Suno (Smooth Voice)</button>
-                <button type="button" class="t-btn btn-ghost btn-sm" data-action="stop-voice">⏹ Stop</button>
-              </div>
-            </div>
-
-            <!-- BOARD COPY VIEW -->
-            <div id="tabCopy" class="tab-pane hidden">
-              <div class="board-sheet" id="boardSheet"></div>
-            </div>
-
-            <!-- PROOF SEQUENCER -->
-            <div id="tabProof" class="tab-pane hidden">
-              <div style="font-size:12.5px;color:#93a2ba;margin-bottom:6px;">
-                Sahi order me steps par tap karein (1 → 2 → 3...) aur <strong>5/5 Mastered</strong> badge paayein:
-              </div>
-              <div class="proof-slots" id="proofSlots"></div>
-              <div class="proof-pool" id="proofPool"></div>
-              <div class="action-row">
-                <button type="button" class="t-btn btn-ghost btn-sm" data-action="reset-proof">↺ Reset Steps</button>
-                <button type="button" class="t-btn btn-gold btn-sm" data-action="check-proof">Check Order</button>
-                <span class="stamp hidden" id="proofStamp">EXCELLENT • 5/5!</span>
-              </div>
-            </div>
-          </div>
-
-          <div class="stage-foot">
-            <button type="button" class="t-btn btn-ghost btn-sm" data-action="prev-q">◂ Prev</button>
-            <span class="tabular" style="font-size:12px;color:#93a2ba;" id="qCounter">1 / 15</span>
-            <button type="button" class="t-btn btn-gold btn-sm" data-action="next-q">Next ▸</button>
-          </div>
-        </section>
-      </main>
-
-      <!-- FORMULA SHEET MODAL -->
-      <div class="overlay hidden" id="formulaOverlay" role="dialog" aria-modal="true">
-        <div class="modal">
-          <div class="modal-head">
-            <h2 id="formulaModalTitle">Formula Revision Sheet</h2>
-            <button type="button" class="icon-btn" data-action="close-formulas">✕</button>
-          </div>
-          <div class="modal-body" id="formulaList"></div>
-        </div>
-      </div>
-
-      <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<!-- ==================== VIEW 2: SUBJECT HUB ==================== -->
+<section id="view-hub" class="view">
+  <header class="topbar">
+    <button class="btn-pill" id="hub-back">← <span data-i18n="home">होम</span></button>
+    <button class="btn-pill" id="lang-hub">हिंदी / EN</button>
+  </header>
+  <main class="hub-wrap">
+    <div class="hub-header">
+      <div class="hub-tag" id="hub-tag"></div>
+      <h2 class="hub-title" id="hub-title"></h2>
+      <p class="hub-desc" id="hub-desc"></p>
     </div>
+    <div class="chapter-list" id="chapter-list"></div>
+  </main>
+</section>
+
+<!-- ==================== VIEW 3: CINEMA PLAYER ==================== -->
+<section id="view-player" class="view">
+  <header class="player-top">
+    <div class="player-crumb">
+      <button class="btn-pill" id="player-back">←</button>
+      <span class="crumb-text" id="player-crumb"></span>
+    </div>
+    <button class="btn-pill" id="lang-player">हिंदी / EN</button>
+  </header>
+
+  <div class="scene-head">
+    <div class="scene-kicker" id="scene-kicker"></div>
+    <h2 class="scene-title" id="scene-title"></h2>
   </div>
 
-  <!-- SUBJECT DATA PACKS (Add new subjects right here!) -->
-  <script src="subjects/registry.js"></script>
-  <script src="subjects/physics-ch1.js"></script>
-  <script src="app.js"></script>
+  <div class="stage-area" id="stage-area">
+    <canvas id="stage-2d"></canvas>
+    <div id="stage-3d"></div>
+    <div id="labels-3d"></div>
+    <div id="stage-math"></div>
+    <div class="drag-hint" id="drag-hint">360° घुमाएँ</div>
+  </div>
+
+  <div class="info-strip">
+    <div class="formula-line" id="formula-line"></div>
+    <p class="why-line" id="why-line"></p>
+  </div>
+
+  <div class="controls-bar">
+    <button class="play-btn" id="play-toggle">▶ चलाएं</button>
+    <div class="dots-row" id="dots-row"></div>
+    <div class="speed-row">
+      <button class="spd-btn" data-spd="0.7">0.7x</button>
+      <button class="spd-btn active" data-spd="1">1x</button>
+      <button class="spd-btn" data-spd="1.4">1.4x</button>
+    </div>
+  </div>
+  <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+</section>
+
+<script>
+(() => {
+  let lang = 'hi'; // 'hi' | 'en'
+  let currentSubKey = null;
+  let sceneIdx = 0;
+  let playing = false;
+  let speed = 1;
+  let sceneElapsed = 0;
+  let lastFrameTime = performance.now();
+
+  const UI_TEXT = {
+    hi: {
+      brand: 'विज्ञानसिनेमा',
+      badge: 'कक्षा 12 विज्ञान (PCMB) • सिनेमा विज़ुअल लर्निंग',
+      heroTitle: 'कठिन विज्ञान को मूवी की तरह समझें',
+      heroSub: 'रसायन विज्ञान, भौतिक विज्ञान, जीव विज्ञान और गणित—हर विषय के लिए अलग इंटरैक्टिव विज़ुअल स्टाइल, शुद्ध हिंदी और स्मार्ट टाइमिंग के साथ।',
+      home: 'होम',
+      play: '▶ चलाएं',
+      pause: '⏸ रोकें',
+      launch: '▶ सिनेमा मोड चलाएं',
+      soon: 'जल्द आ रहा है',
+      drag: '360° घुमाएँ',
+      liveTag: 'लाइव डेमो उपलब्ध'
+    },
+    en: {
+      brand: 'VigyanCinema',
+      badge: 'Class 12 Science (PCMB) • Cinematic Visual Learning',
+      heroTitle: 'Learn Complex Science Like a Movie',
+      heroSub: 'Chemistry, Physics, Biology, and Mathematics — each with its own interactive visual style, clear concepts, and smart adaptive pacing.',
+      home: 'Home',
+      play: '▶ Play',
+      pause: '⏸ Pause',
+      launch: '▶ Launch Cinema Mode',
+      soon: 'Coming Soon',
+      drag: 'Drag to Rotate 360°',
+      liveTag: 'Live Demo Ready'
+    }
+  };
+
+  const SUBJECTS = {
+    chem: {
+      key: 'chem',
+      icon: 'N',
+      color: '#38bdf8',
+      bg: '#05070b',
+      mode: '2d',
+      name: { hi: 'रसायन विज्ञान', en: 'Chemistry' },
+      sub: { hi: 'अध्याय 7 • p-ब्लॉक के तत्व (नाइट्रोजन)', en: 'Chapter 7 • p-Block Elements (Nitrogen)' },
+      desc: { hi: 'गहरे ऑब्सिडियन बैकग्राउंड पर सटीक परमाणु संरचना, आबंध और रासायनिक अभिक्रियाएँ।', en: 'Clean obsidian-dark atomic structure, bonding, and board-note reactions.' },
+      chapters: [
+        { num: { hi: 'अध्याय 7', en: 'Chapter 7' }, title: { hi: 'p-ब्लॉक के तत्व: नाइट्रोजन (N)', en: 'p-Block Elements: Nitrogen (N)' }, sub: { hi: '6 दृश्य • असामान्य व्यवहार, त्रिक बंध, क्रायोसर्जरी, NH₃ व HNO₃', en: '6 Scenes • Anomalous Behaviour, Triple Bond, Cryosurgery, NH₃ & HNO₃' }, live: true },
+        { num: { hi: 'अध्याय 7 (भाग 2)', en: 'Chapter 7 (Part 2)' }, title: { hi: 'फॉस्फोरस (P₄) एवं ऑक्सीजन परिवार', en: 'Phosphorus (P₄) & Oxygen Family' }, sub: { hi: 'श्वेत व लाल फॉस्फोरस, ओज़ोन, सल्फ्यूरिक अम्ल', en: 'White & Red Phosphorus, Ozone, Sulphuric Acid' }, live: false },
+        { num: { hi: 'अध्याय 8', en: 'Chapter 8' }, title: { hi: 'd एवं f-ब्लॉक के तत्व', en: 'd and f-Block Elements' }, sub: { hi: 'संक्रमण तत्व एवं रंगीन आयन', en: 'Transition Elements & Coloured Ions' }, live: false }
+      ],
+      scenes: [
+        {
+          dur: 6500,
+          kicker: { hi: 'वर्ग-15 • निकोजन्स (PNICTOGENS)', en: 'GROUP 15 • PNICTOGENS' },
+          title: { hi: 'नाइट्रोजन (N) — मूल परिचय', en: 'Nitrogen (N) — Core Identity' },
+          formulas: ['₇N = 1s² 2s² 2p³', 'वायुमंडल: 78%', 'त्रिज्या: 0.74 Å'],
+          why: { hi: 'क्यों? बाह्यतम कोश में 5 संयोजी इलेक्ट्रॉन (ns² np³) होने के कारण यह वर्ग-15 का प्रथम अधातु तत्व है।', en: 'Why? With 5 valence electrons (ns² np³), it heads Group 15 as a non-metal.' }
+        },
+        {
+          dur: 8000,
+          kicker: { hi: 'असामान्य व्यवहार (ANOMALOUS BEHAVIOUR)', en: 'ANOMALOUS BEHAVIOUR' },
+          title: { hi: 'd-कक्षक की अनुपस्थिति व छोटा आकार', en: 'Absence of d-Orbitals & Small Size' },
+          formulas: ['विद्युत ऋणात्मकता: 3.0', 'आयनन विभव: 1402', 'अधिकतम सहसंयोजकता: 4'],
+          why: { hi: 'क्यों? संयोजकता कोश में d-कक्षक न होने से नाइट्रोजन अपना अष्टक नहीं फैला सकता, इसलिए यह पेन्टाहैलाइड (NCl₅) नहीं बनाता।', en: 'Why? Without d-orbitals in its valence shell, Nitrogen cannot expand its octet and never forms pentahalides.' }
+        },
+        {
+          dur: 8000,
+          kicker: { hi: 'डाइनाइट्रोजन (DINITROGEN • N₂)', en: 'DINITROGEN (N₂)' },
+          title: { hi: 'त्रिक सहसंयोजक बंध (N ≡ N)', en: 'Triple Covalent Bond (N ≡ N)' },
+          formulas: ['1 σ-आबंध + 2 pπ–pπ आबंध', 'अणुभार: 28'],
+          why: { hi: 'क्यों? pπ–pπ त्रिक बंध की आबंध एन्थैल्पी अत्यंत उच्च होती है, इसलिए N₂ कमरे के ताप पर लगभग अक्रिय (कम क्रियाशील) रहती है।', en: 'Why? High bond enthalpy of the pπ–pπ triple bond makes N₂ nearly inert at room temperature.' }
+        },
+        {
+          dur: 8500,
+          kicker: { hi: 'विरचन व उपयोग (PREPARATION & USES)', en: 'PREPARATION & USES' },
+          title: { hi: 'प्रयोगशाला विधि व क्रायोसर्जरी', en: 'Lab Preparation & Cryosurgery' },
+          formulas: ['NH₄Cl + NaNO₂ → N₂↑ + NaCl + 2H₂O', '2NaN₃ → 2Na + 3N₂↑'],
+          why: { hi: 'क्यों? अत्यंत ठंडे द्रव नाइट्रोजन (-196°C) का उपयोग क्रायोसर्जरी में कैंसर कोशिकाओं को नष्ट करने के लिए किया जाता है।', en: 'Why? Ultra-cold liquid Nitrogen (-196°C) is used in cryosurgery to destroy cancer cells.' }
+        },
+        {
+          dur: 8500,
+          kicker: { hi: 'प्रमुख यौगिक 1 • अमोनिया (AMMONIA)', en: 'KEY COMPOUND 1 • AMMONIA' },
+          title: { hi: 'हैबर विधि व लुईस क्षार व्यवहार', en: 'Haber Process & Lewis Base Nature' },
+          formulas: ['N₂ + 3H₂ ⇌ 2NH₃ (Fe + Mo, 700K, 200 atm)', 'संकरण: sp³'],
+          why: { hi: 'क्यों? अमोनिया में नाइट्रोजन पर एकाकी इलेक्ट्रॉन युग्म (Lone Pair) उपस्थित रहता है, जिसे दान करके यह लुईस क्षार की भाँति कार्य करता है।', en: 'Why? The lone pair of electrons on Nitrogen allows NH₃ to act as a strong Lewis base.' }
+        },
+        {
+          dur: 8500,
+          kicker: { hi: 'प्रमुख यौगिक 2 • नाइट्रिक अम्ल (HNO₃)', en: 'KEY COMPOUND 2 • NITRIC ACID' },
+          title: { hi: 'भूरी वलय परीक्षण व ऐक्वारेजिया', en: 'Brown Ring Test & Aqua Regia' },
+          formulas: ['FeSO₄ + NO → FeSO₄·NO (भूरी वलय)', 'ऐक्वारेजिया: 1 HNO₃ + 3 HCl'],
+          why: { hi: 'क्यों? फेरस सल्फेट और सान्द्र H₂SO₄ की संधि सतह पर नाइट्रोसो फेरस सल्फेट की भूरी वलय नाइट्रेट आयन की पुष्टि करती है।', en: 'Why? A brown ring of nitroso ferrous sulphate at the junction confirms the presence of nitrate ions.' }
+        }
+      ]
+    },
+
+    phys: {
+      key: 'phys',
+      icon: '⚡',
+      color: '#ffb800',
+      bg: '#05080f',
+      mode: '3d',
+      name: { hi: 'भौतिक विज्ञान', en: 'Physics' },
+      sub: { hi: 'अध्याय 9 • किरण प्रकाशिकी (3D इंटरैक्टिव)', en: 'Chapter 9 • Ray Optics (3D Interactive)' },
+      desc: { hi: 'लेज़र लैब स्टाइल में 360° घुमाने योग्य 3D दर्पण, लेंस, ऑप्टिकल फाइबर और प्रिज्म।', en: '360° rotatable 3D mirrors, lenses, optical fibres, and prisms in a precision laser lab.' },
+      chapters: [
+        { num: { hi: 'अध्याय 9', en: 'Chapter 9' }, title: { hi: 'किरण प्रकाशिकी एवं प्रकाशिक यंत्र (3D)', en: 'Ray Optics & Optical Instruments (3D)' }, sub: { hi: '6 3D दृश्य • अवतल दर्पण, स्नेल नियम, TIR, उत्तल लेंस व प्रिज्म', en: '6 3D Scenes • Concave Mirror, Snell Law, TIR, Convex Lens & Prism' }, live: true },
+        { num: { hi: 'अध्याय 10', en: 'Chapter 10' }, title: { hi: 'तरंग प्रकाशिकी (Wave Optics)', en: 'Wave Optics' }, sub: { hi: 'व्यतिकरण, विवर्तन और ध्रुवण', en: 'Interference, Diffraction & Polarisation' }, live: false },
+        { num: { hi: 'अध्याय 1', en: 'Chapter 1' }, title: { hi: 'वैद्युत आवेश तथा क्षेत्र', en: 'Electric Charges & Fields' }, sub: { hi: '3D विद्युत बल रेखाएँ व गाउस का नियम', en: '3D Electric Field Lines & Gauss Law' }, live: false }
+      ],
+      scenes: [
+        {
+          dur: 6000,
+          kicker: { hi: 'किरण प्रकाशिकी (RAY OPTICS • 3D)', en: 'RAY OPTICS • 3D' },
+          title: { hi: 'प्रकाश की किरणें व 3D ऑप्टिकल लैब', en: 'Light Rays & 3D Optical Lab' },
+          formulas: ['c = 3 × 10⁸ m/s', '∠i = ∠r'],
+          why: { hi: 'क्यों? प्रकाश की तरंगदैर्ध्य अत्यंत छोटी होने के कारण यह सरल रेखा में किरण (Ray) के रूप में गमन करता है।', en: 'Why? Because light has a tiny wavelength, it travels in straight lines called rays.' }
+        },
+        {
+          dur: 8500,
+          kicker: { hi: 'गोलीय दर्पण (SPHERICAL MIRROR)', en: 'SPHERICAL MIRROR' },
+          title: { hi: 'अवतल दर्पण व दर्पण सूत्र (3D)', en: 'Concave Mirror & Mirror Formula (3D)' },
+          formulas: ['1/v + 1/u = 1/f', 'f = R / 2'],
+          why: { hi: 'क्यों? समानांतर किरण परावर्तन के बाद फोकस (F) से और वक्रता केंद्र (C) से जाने वाली किरण उसी पथ पर लौटती है—जहाँ वास्तविक व उल्टा प्रतिबिंब (A\'B\') बनता है।', en: 'Why? Parallel ray reflects through F and ray through C retraces its path, intersecting to form real inverted image A\'B\'.' }
+        },
+        {
+          dur: 8000,
+          kicker: { hi: 'प्रकाश का अपवर्तन (REFRACTION)', en: 'REFRACTION OF LIGHT' },
+          title: { hi: 'अपवर्तन व स्नेल का नियम', en: 'Refraction & Snell\'s Law' },
+          formulas: ['n₁ sin i = n₂ sin r', 'sin i / sin r = n₂₁'],
+          why: { hi: 'क्यों? विरल (वायु) से सघन माध्यम (काँच) में प्रवेश करने पर प्रकाश की चाल घटती है, इसलिए किरण अभिलंब की ओर झुकती है।', en: 'Why? Light slows down when entering denser glass from air, bending toward the normal.' }
+        },
+        {
+          dur: 8500,
+          kicker: { hi: 'पूर्ण आंतरिक परावर्तन (TIR)', en: 'TOTAL INTERNAL REFLECTION' },
+          title: { hi: 'क्रांतिक कोण व प्रकाशिक तंतु', en: 'Critical Angle & Optical Fibre' },
+          formulas: ['i > iᶜ', 'sin iᶜ = 1 / n'],
+          why: { hi: 'क्यों? जब आपतन कोण क्रांतिक कोण (iᶜ) से बड़ा होता है, तो किरण बाहर न निकलकर तंतु के अंदर ही बार-बार परावर्तित होती है।', en: 'Why? When angle of incidence exceeds critical angle (iᶜ), light reflects completely inside the fibre.' }
+        },
+        {
+          dur: 8000,
+          kicker: { hi: 'पतला लेंस (THIN LENS)', en: 'THIN LENS' },
+          title: { hi: 'उत्तल लेंस व लेंस मेकर सूत्र', en: 'Convex Lens & Lens Maker Formula' },
+          formulas: ['1/v − 1/u = 1/f', '1/f = (n − 1)(1/R₁ − 1/R₂)'],
+          why: { hi: 'क्यों? उत्तल लेंस दो वक्र पृष्ठों से अपवर्तन द्वारा समानांतर किरणों को एक बिंदु (फोकस F₂) पर अभिसरित करता है।', en: 'Why? Double refraction through curved surfaces converges parallel rays onto the focal point F₂.' }
+        },
+        {
+          dur: 8500,
+          kicker: { hi: 'प्रिज्म विक्षेपण (PRISM DISPERSION)', en: 'PRISM DISPERSION' },
+          title: { hi: 'प्रिज्म द्वारा वर्ण विक्षेपण (VIBGYOR)', en: 'Dispersion Through a Prism (VIBGYOR)' },
+          formulas: ['δ = (n − 1)A', 'δᵥ > δᵣ'],
+          why: { hi: 'क्यों? बैंगनी प्रकाश की तरंगदैर्ध्य (λ) सबसे कम होने के कारण उसका अपवर्तनांक सर्वाधिक होता है, अतः वह सबसे अधिक झुकता है।', en: 'Why? Violet has the shortest wavelength and highest refractive index, so it deviates the most.' }
+        }
+      ]
+    },
+
+    bio: {
+      key: 'bio',
+      icon: '🧬',
+      color: '#34d399',
+      bg: '#030a07',
+      mode: '3d',
+      name: { hi: 'जीव विज्ञान', en: 'Biology' },
+      sub: { hi: 'अध्याय 6 • वंशागति के आण्विक आधार (3D)', en: 'Chapter 6 • Molecular Basis of Inheritance (3D)' },
+      desc: { hi: 'बायो-ल्यूमिनिसेंट माइक्रोस्कोपी 3D में DNA द्विकुंडलिनी, चारगाफ नियम और प्रतिकृति।', en: 'Bio-luminescent 3D microscopy of DNA double helix, Chargaff\'s rule, and replication.' },
+      chapters: [
+        { num: { hi: 'अध्याय 6', en: 'Chapter 6' }, title: { hi: 'DNA की संरचना, प्रतिकृति व केंद्रीय सिद्धांत (3D)', en: 'DNA Structure, Replication & Central Dogma (3D)' }, sub: { hi: '6 3D दृश्य • द्विकुंडलिनी, न्यूक्लियोटाइड, H-बंध, प्रतिकृति व mRNA', en: '6 3D Scenes • Double Helix, Nucleotide, H-Bonds, Replication & mRNA' }, live: true },
+        { num: { hi: 'अध्याय 2', en: 'Chapter 2' }, title: { hi: 'पुष्पी पादपों में लैंगिक जनन', en: 'Sexual Reproduction in Flowering Plants' }, sub: { hi: '3D पुष्प संरचना व द्विनिषेचन', en: '3D Flower Anatomy & Double Fertilisation' }, live: false }
+      ],
+      scenes: [
+        {
+          dur: 6500,
+          kicker: { hi: 'वाटसन एवं क्रिक मॉडल (1953)', en: 'WATSON & CRICK MODEL (1953)' },
+          title: { hi: 'DNA की द्विकुंडलिनी संरचना (3D)', en: 'DNA Double Helix Structure (3D)' },
+          formulas: ['प्रतिसमानांतर श्रृंखलाएँ: 5′→3′ तथा 3′→5′'],
+          why: { hi: 'क्यों? दोनों पॉलीन्यूक्लियोटाइड श्रृंखलाएँ विपरीत ध्रुवता (Antiparallel) में कुंडलित होकर DNA को अत्यधिक स्थायी बनाती हैं।', en: 'Why? Two antiparallel polynucleotide strands coil together to give DNA high stability.' }
+        },
+        {
+          dur: 7500,
+          kicker: { hi: 'मूल इकाई (BUILDING BLOCK)', en: 'BUILDING BLOCK' },
+          title: { hi: 'न्यूक्लियोटाइड के 3 घटक', en: '3 Components of a Nucleotide' },
+          formulas: ['फॉस्फेट समूह + डीऑक्सीराइबोज़ शर्करा + नाइट्रोजनी क्षार'],
+          why: { hi: 'क्यों? शर्करा और फॉस्फेट बाहर की रीढ़ (Backbone) बनाते हैं, जबकि नाइट्रोजनी क्षार अंदर की ओर आनुवंशिक कोड रखते हैं।', en: 'Why? Sugar and phosphate form the outer backbone while nitrogenous bases carry the genetic code inside.' }
+        },
+        {
+          dur: 8500,
+          kicker: { hi: 'चारगाफ का नियम (CHARGAFF\'S RULE)', en: 'CHARGAFF\'S RULE' },
+          title: { hi: 'पूरक क्षार युग्मन व हाइड्रोजन बंध', en: 'Complementary Base Pairing & H-Bonds' },
+          formulas: ['A = T (2 हाइड्रोजन बंध)', 'G ≡ C (3 हाइड्रोजन बंध)'],
+          why: { hi: 'क्यों? एक प्यूरीन (A, G) हमेशा एक पिरिमिडीन (T, C) से जुड़ता है, जिससे पूरे DNA का व्यास एकसमान बना रहता है।', en: 'Why? A purine always pairs with a pyrimidine, keeping the helix diameter uniform.' }
+        },
+        {
+          dur: 8000,
+          kicker: { hi: 'आण्विक माप (HELIX DIMENSIONS)', en: 'HELIX DIMENSIONS' },
+          title: { hi: 'पिच, व्यास व क्षार-युग्म दूरी', en: 'Pitch, Diameter & Base-Pair Spacing' },
+          formulas: ['व्यास: 2.0 nm', '1 घुमाव (पिच): 3.4 nm', '10 क्षार-युग्म / घुमाव'],
+          why: { hi: 'क्यों? एक पूर्ण घुमाव में 10 क्षार-युग्म होते हैं, अतः दो क्रमागत क्षार-युग्मों के बीच की दूरी ठीक 0.34 nm होती है।', en: 'Why? With 10 base pairs per 3.4 nm turn, adjacent base pairs are spaced exactly 0.34 nm apart.' }
+        },
+        {
+          dur: 8500,
+          kicker: { hi: 'अर्धसंरक्षी प्रतिकृति (REPLICATION)', en: 'SEMI-CONSERVATIVE REPLICATION' },
+          title: { hi: 'हेलिकेज़ व प्रतिकृति द्विशाख', en: 'Helicase & Replication Fork' },
+          formulas: ['हेलिकेज़ (खोलना) → DNA पॉलीमरेज़ (5′→3′ संश्लेषण)'],
+          why: { hi: 'क्यों? प्रत्येक नया DNA अणु एक पुरानी (पैतृक) और एक नई बनी श्रृंखला रखता है, इसलिए इसे अर्धसंरक्षी कहते हैं।', en: 'Why? Each daughter DNA retains one parental strand and one newly synthesised strand.' }
+        },
+        {
+          dur: 8000,
+          kicker: { hi: 'केंद्रीय सिद्धांत (CENTRAL DOGMA)', en: 'CENTRAL DOGMA' },
+          title: { hi: 'DNA → mRNA → प्रोटीन', en: 'DNA → mRNA → Protein' },
+          formulas: ['प्रतिकृति → अनुलेखन (Transcription) → रूपांतरण (Translation)'],
+          why: { hi: 'क्यों? आनुवंशिक सूचना एक दिशा में प्रवाहित होकर कोशिका में आवश्यक एंजाइम और प्रोटीन का निर्माण करती है।', en: 'Why? Genetic information flows directionally from DNA to mRNA to build functional proteins.' }
+        }
+      ]
+    },
+
+    math: {
+      key: 'math',
+      icon: '∫',
+      color: '#a78bfa',
+      bg: '#050614',
+      mode: 'math',
+      name: { hi: 'गणित', en: 'Mathematics' },
+      sub: { hi: 'अध्याय 5 व 7 • अवकलज एवं समाकलन', en: 'Chapters 5 & 7 • Differentiation & Integration' },
+      desc: { hi: 'बिना किसी टूटे चिह्न या भारी चित्र के—शुद्ध मोशन टाइपोग्राफी में चरण-दर-चरण हल।', en: 'Zero broken symbols or heavy images — crisp step-by-step animated motion typography.' },
+      chapters: [
+        { num: { hi: 'अध्याय 5 व 7', en: 'Chapters 5 & 7' }, title: { hi: 'अवकलज एवं समाकलन (Calculus Motion)', en: 'Differentiation & Integration (Calculus Motion)' }, sub: { hi: '6 दृश्य • घात नियम, चरणबद्ध उदाहरण व विपरीत संबंध', en: '6 Scenes • Power Rule, Step-by-Step Examples & Inverse Cycle' }, live: true },
+        { num: { hi: 'अध्याय 11', en: 'Chapter 11' }, title: { hi: 'त्रि-विमीय ज्यामिति (3D Geometry)', en: 'Three-Dimensional Geometry' }, sub: { hi: 'दिक्-कोसाइन, अंतरिक्ष में रेखा व समतल', en: 'Direction Cosines, Line & Plane in Space' }, live: false }
+      ],
+      scenes: [
+        {
+          dur: 6000,
+          kicker: { hi: 'कलन (CALCULUS) • कक्षा 12', en: 'CALCULUS • CLASS 12' },
+          title: { hi: 'अवकलज और समाकलन का संबंध', en: 'Differentiation & Integration' },
+          formulas: ['अवकलन = परिवर्तन की दर', 'समाकलन = कुल संचयन'],
+          why: { hi: 'क्यों? अवकलन किसी फलन को सूक्ष्म भागों में तोड़कर ढाल निकालता है, जबकि समाकलन उन्हें जोड़कर कुल क्षेत्रफल देता है।', en: 'Why? Differentiation finds instantaneous rate of change, while integration sums parts to find total accumulation.' }
+        },
+        {
+          dur: 7500,
+          kicker: { hi: 'अवकलन का मूल नियम (POWER RULE)', en: 'DIFFERENTIATION POWER RULE' },
+          title: { hi: 'घात नियम (Power Rule)', en: 'The Power Rule' },
+          formulas: ['d/dx (xⁿ) = n · xⁿ⁻¹', 'd/dx (अचर) = 0'],
+          why: { hi: 'क्यों? घात (n) आगे गुणा में आ जाती है और नई घात में से 1 घट जाता है; अचर (Constant) में कोई परिवर्तन न होने से उसका अवकलज 0 होता है।', en: 'Why? Bring the exponent n in front and reduce the power by 1; constants do not change so their derivative is 0.' }
+        },
+        {
+          dur: 9500,
+          kicker: { hi: 'हल उदाहरण 1 • अवकलन', en: 'WORKED EXAMPLE 1 • DIFFERENTIATION' },
+          title: { hi: 'चरण-दर-चरण अवकलज निकालना', en: 'Step-by-Step Differentiation' },
+          formulas: ['y = x³ + 5x² − 4x + 7', 'उत्तर: 3x² + 10x − 4'],
+          why: { hi: 'क्यों? योग नियम के अनुसार बहुपद के प्रत्येक पद का अलग-अलग घात नियम से अवकलन किया जाता है।', en: 'Why? By the sum rule, each term of the polynomial is differentiated separately using the power rule.' }
+        },
+        {
+          dur: 7500,
+          kicker: { hi: 'समाकलन का मूल नियम (INTEGRATION)', en: 'INTEGRATION POWER RULE' },
+          title: { hi: 'अनिश्चित समाकलन व स्थिरांक C', en: 'Indefinite Integral & Constant C' },
+          formulas: ['∫ xⁿ dx = xⁿ⁺¹ / (n + 1) + C', 'n ≠ −1'],
+          why: { hi: 'क्यों? समाकलन अवकलन की ठीक विपरीत प्रक्रिया है—इसमें घात में 1 जोड़ते हैं और नई घात से भाग देते हैं; खोए हुए अचर के लिए + C लिखते हैं।', en: 'Why? Integration reverses differentiation — add 1 to the exponent, divide by the new power, and add + C for any lost constant.' }
+        },
+        {
+          dur: 9500,
+          kicker: { hi: 'हल उदाहरण 2 • समाकलन', en: 'WORKED EXAMPLE 2 • INTEGRATION' },
+          title: { hi: 'चरण-दर-चरण समाकलन करना', en: 'Step-by-Step Integration' },
+          formulas: ['∫ (3x² + 10x − 4) dx', 'उत्तर: x³ + 5x² − 4x + C'],
+          why: { hi: 'क्यों? पिछले उदाहरण के उत्तर (3x² + 10x − 4) का समाकलन करने पर हमें वही मूल फलन (x³ + 5x² − 4x + C) वापस मिल जाता है।', en: 'Why? Integrating the previous derivative brings us right back to the original function plus C.' }
+        },
+        {
+          dur: 7500,
+          kicker: { hi: 'कैलकुलस का मूलभूत प्रमेय', en: 'FUNDAMENTAL THEOREM OF CALCULUS' },
+          title: { hi: 'अवकलज ⇄ समाकलन विपरीत चक्र', en: 'Differentiation ⇄ Integration Cycle' },
+          formulas: ['d/dx [ ∫ f(x) dx ] = f(x)'],
+          why: { hi: 'क्यों? दोनों क्रियाएँ एक-दूसरे को संतुलित करती हैं—यही पूरे भौतिक विज्ञान और इंजीनियरिंग की नींव है।', en: 'Why? Both operations undo each other — forming the foundation of modern physics and engineering.' }
+        }
+      ]
+    }
+  };
+
+  /* ================= NAVIGATION & I18N ================= */
+  const views = {
+    home: document.getElementById('view-home'),
+    hub: document.getElementById('view-hub'),
+    player: document.getElementById('view-player')
+  };
+
+  function showView(name) {
+    Object.values(views).forEach(v => v.classList.remove('active'));
+    views[name].classList.add('active');
+    if (name !== 'player') playing = false;
+  }
+
+  function applyI18n() {
+    const t = UI_TEXT[lang];
+    document.querySelectorAll('[data-i18n]').forEach(el => {
+      const k = el.getAttribute('data-i18n');
+      if (t[k]) el.textContent = t[k];
+    });
+    document.getElementById('drag-hint').textContent = t.drag;
+    renderHome();
+    if (currentSubKey) {
+      renderHub(currentSubKey);
+      if (views.player.classList.contains('active')) renderSceneUI();
+    }
+  }
+
+  function toggleLang() {
+    lang = lang === 'hi' ? 'en' : 'hi';
+    applyI18n();
+  }
+  document.getElementById('lang-home').onclick = toggleLang;
+  document.getElementById('lang-hub').onclick = toggleLang;
+  document.getElementById('lang-player').onclick = toggleLang;
+  document.getElementById('hub-back').onclick = () => showView('home');
+  document.getElementById('player-back').onclick = () => { playing = false; showView('hub'); };
+
+  function renderHome() {
+    const grid = document.getElementById('subject-grid');
+    grid.innerHTML = '';
+    Object.values(SUBJECTS).forEach(s => {
+      const card = document.createElement('div');
+      card.className = 'subject-card';
+      card.style.setProperty('--card-accent', s.color);
+      card.innerHTML = `
+        <div class="subject-icon">${s.icon}</div>
+        <div class="subject-name">${s.name[lang]}</div>
+        <div class="subject-en">${s.sub[lang]}</div>
+        <div class="subject-meta">
+          <span>${UI_TEXT[lang].liveTag}</span>
+          <span>→</span>
+        </div>
+      `;
+      card.onclick = () => { currentSubKey = s.key; renderHub(s.key); showView('hub'); };
+      grid.appendChild(card);
+    });
+  }
+
+  function renderHub(key) {
+    const s = SUBJECTS[key];
+    document.documentElement.style.setProperty('--accent', s.color);
+    const tag = document.getElementById('hub-tag');
+    tag.textContent = s.name[lang];
+    tag.style.color = s.color;
+    document.getElementById('hub-title').textContent = s.sub[lang];
+    document.getElementById('hub-desc').textContent = s.desc[lang];
+
+    const list = document.getElementById('chapter-list');
+    list.innerHTML = '';
+    s.chapters.forEach(ch => {
+      const div = document.createElement('div');
+      div.className = 'chapter-card ' + (ch.live ? 'live' : 'soon');
+      div.innerHTML = `
+        <div>
+          <div class="ch-num" style="color:${s.color}">${ch.num[lang]}</div>
+          <div class="ch-name">${ch.title[lang]}</div>
+          <div class="ch-sub">${ch.sub[lang]}</div>
+        </div>
+        ${ch.live
+          ? `<button class="play-cta" style="background:${s.color}">${UI_TEXT[lang].launch}</button>`
+          : `<span class="soon-badge">${UI_TEXT[lang].soon}</span>`
+        }
+      `;
+      if (ch.live) {
+        div.querySelector('.play-cta').onclick = () => launchPlayer(key);
+      }
+      list.appendChild(div);
+    });
+  }
+
+  /* ================= PLAYER SETUP ================= */
+  const stage2d = document.getElementById('stage-2d');
+  const ctx2d = stage2d.getContext('2d');
+  const stage3d = document.getElementById('stage-3d');
+  const labels3d = document.getElementById('labels-3d');
+  const stageMath = document.getElementById('stage-math');
+  const dragHint = document.getElementById('drag-hint');
+
+  function launchPlayer(key) {
+    currentSubKey = key;
+    const s = SUBJECTS[key];
+    document.documentElement.style.setProperty('--accent', s.color);
+    views.player.style.background = s.bg;
+    sceneIdx = 0;
+    sceneElapsed = 0;
+    playing = true;
+
+    stage2d.classList.toggle('active', s.mode === '2d');
+    stage3d.classList.toggle('active', s.mode === '3d');
+    stageMath.classList.toggle('active', s.mode === 'math');
+    dragHint.classList.toggle('show', s.mode === '3d');
+    labels3d.innerHTML = '';
+
+    showView('player');
+    resizeStages();
+    if (s.mode === '3d') build3DScene(key, sceneIdx);
+    renderSceneUI();
+  }
+
+  function renderSceneUI() {
+    const s = SUBJECTS[currentSubKey];
+    const sc = s.scenes[sceneIdx];
+    document.getElementById('player-crumb').textContent = `${s.name[lang]} • ${s.chapters[0].num[lang]}`;
+    const kicker = document.getElementById('scene-kicker');
+    kicker.textContent = sc.kicker[lang];
+    kicker.style.color = s.color;
+    document.getElementById('scene-title').textContent = sc.title[lang];
+
+    const fLine = document.getElementById('formula-line');
+    fLine.innerHTML = sc.formulas.map(f => `<span class="formula-chip" style="color:${s.color}">${f}</span>`).join('');
+    document.getElementById('why-line').textContent = sc.why[lang];
+
+    const dots = document.getElementById('dots-row');
+    dots.innerHTML = '';
+    s.scenes.forEach((_, i) => {
+      const b = document.createElement('button');
+      b.className = 'dot' + (i === sceneIdx ? ' active' : '');
+      b.onclick = () => {
+        sceneIdx = i; sceneElapsed = 0;
+        if (s.mode === '3d') build3DScene(currentSubKey, sceneIdx);
+        renderSceneUI();
+      };
+      dots.appendChild(b);
+    });
+
+    document.getElementById('play-toggle').textContent = playing ? UI_TEXT[lang].pause : UI_TEXT[lang].play;
+    if (s.mode === 'math') renderMathStage(sceneIdx, 0);
+  }
+
+  document.getElementById('play-toggle').onclick = () => {
+    playing = !playing;
+    document.getElementById('play-toggle').textContent = playing ? UI_TEXT[lang].pause : UI_TEXT[lang].play;
+  };
+  document.querySelectorAll('.spd-btn').forEach(btn => {
+    btn.onclick = () => {
+      speed = parseFloat(btn.dataset.spd);
+      document.querySelectorAll('.spd-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    };
+  });
+
+  /* ================= 2D CHEMISTRY ENGINE ================= */
+  function resizeStages() {
+    const area = document.getElementById('stage-area');
+    const w = area.clientWidth || window.innerWidth;
+    const h = area.clientHeight || 340;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    stage2d.width = w * dpr;
+    stage2d.height = h * dpr;
+    ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (renderer3d) {
+      renderer3d.setSize(w, h);
+      camera3d.aspect = w / h;
+      camera3d.updateProjectionMatrix();
+    }
+  }
+  window.addEventListener('resize', resizeStages);
+
+  function drawChem2D(tNorm, nowSec) {
+    const area = document.getElementById('stage-area');
+    const w = area.clientWidth, h = area.clientHeight;
+    const cx = w / 2, cy = h / 2;
+    const u = Math.min(w, h) * 0.36;
+    ctx2d.clearRect(0, 0, w, h);
+
+    // Subtle grid
+    ctx2d.strokeStyle = 'rgba(56,189,248,0.05)';
+    ctx2d.lineWidth = 1;
+    for (let x = cx % 36; x < w; x += 36) { ctx2d.beginPath(); ctx2d.moveTo(x,0); ctx2d.lineTo(x,h); ctx2d.stroke(); }
+    for (let y = cy % 36; y < h; y += 36) { ctx2d.beginPath(); ctx2d.moveTo(0,y); ctx2d.lineTo(w,y); ctx2d.stroke(); }
+
+    const ease = Math.min(1, tNorm * 2.2);
+
+    if (sceneIdx === 0) {
+      // Hero N atom with 2, 5 electrons
+      const r1 = u * 0.56, r2 = u * 0.92;
+      ctx2d.strokeStyle = 'rgba(56,189,248,0.35)';
+      ctx2d.lineWidth = 1.6;
+      ctx2d.beginPath(); ctx2d.arc(cx, cy, r1, 0, Math.PI * 2); ctx2d.stroke();
+      ctx2d.beginPath(); ctx2d.arc(cx, cy, r2, 0, Math.PI * 2); ctx2d.stroke();
+
+      // Core N
+      const grad = ctx2d.createRadialGradient(cx, cy, 4, cx, cy, u * 0.3);
+      grad.addColorStop(0, '#7dd3fc');
+      grad.addColorStop(1, '#0284c7');
+      ctx2d.fillStyle = grad;
+      ctx2d.beginPath(); ctx2d.arc(cx, cy, u * 0.27, 0, Math.PI * 2); ctx2d.fill();
+      ctx2d.fillStyle = '#05070b';
+      ctx2d.font = `800 ${Math.round(u * 0.28)}px Inter, sans-serif`;
+      ctx2d.textAlign = 'center'; ctx2d.textBaseline = 'middle';
+      ctx2d.fillText('N', cx, cy + 1);
+
+      // 2 inner electrons
+      for (let i = 0; i < 2; i++) {
+        const a = nowSec * 1.6 + i * Math.PI;
+        drawElectron(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1, '#38bdf8');
+      }
+      // 5 outer electrons
+      for (let i = 0; i < 5; i++) {
+        const a = -nowSec * 1.1 + (i * Math.PI * 2) / 5;
+        drawElectron(cx + Math.cos(a) * r2, cy + Math.sin(a) * r2, '#facc15');
+      }
+    } else if (sceneIdx === 1) {
+      // Anomalous: No d-orbital ring crossed out + N2 gas vs P4 solid
+      const leftX = cx - u * 0.72, rightX = cx + u * 0.72;
+      // N small + crossed d-ring
+      ctx2d.strokeStyle = 'rgba(248,113,113,0.75)';
+      ctx2d.setLineDash([6, 5]);
+      ctx2d.lineWidth = 2;
+      ctx2d.beginPath(); ctx2d.arc(leftX, cy, u * 0.45, 0, Math.PI * 2); ctx2d.stroke();
+      ctx2d.setLineDash([]);
+      ctx2d.beginPath();
+      ctx2d.moveTo(leftX - u * 0.34, cy - u * 0.34); ctx2d.lineTo(leftX + u * 0.34, cy + u * 0.34);
+      ctx2d.stroke();
+
+      ctx2d.fillStyle = '#38bdf8';
+      ctx2d.beginPath(); ctx2d.arc(leftX, cy, u * 0.2, 0, Math.PI * 2); ctx2d.fill();
+      ctx2d.fillStyle = '#05070b'; ctx2d.font = '800 18px Inter'; ctx2d.textAlign = 'center'; ctx2d.textBaseline = 'middle';
+      ctx2d.fillText('N₂', leftX, cy);
+      ctx2d.fillStyle = '#fca5a5'; ctx2d.font = '700 12px Noto Sans Devanagari, Inter';
+      ctx2d.fillText(lang === 'hi' ? 'd-कक्षक अनुपस्थित (गैस)' : 'No d-orbital (Gas)', leftX, cy + u * 0.65);
+
+      // P4 tetrahedron
+      const pts = [
+        [rightX, cy - u * 0.35],
+        [rightX - u * 0.32, cy + u * 0.22],
+        [rightX + u * 0.32, cy + u * 0.22],
+        [rightX, cy + u * 0.05]
+      ];
+      ctx2d.strokeStyle = 'rgba(250,204,21,0.55)'; ctx2d.lineWidth = 2;
+      for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++) {
+        ctx2d.beginPath(); ctx2d.moveTo(pts[i][0], pts[i][1]); ctx2d.lineTo(pts[j][0], pts[j][1]); ctx2d.stroke();
+      }
+      pts.forEach(p => {
+        ctx2d.fillStyle = '#facc15';
+        ctx2d.beginPath(); ctx2d.arc(p[0], p[1], 11, 0, Math.PI * 2); ctx2d.fill();
+        ctx2d.fillStyle = '#05070b'; ctx2d.font = '800 11px Inter'; ctx2d.fillText('P', p[0], p[1]);
+      });
+      ctx2d.fillStyle = '#fde68a'; ctx2d.font = '700 12px Noto Sans Devanagari, Inter';
+      ctx2d.fillText(lang === 'hi' ? 'P₄ (ठोस • d-कक्षक युक्त)' : 'P₄ (Solid • Has d-orbital)', rightX, cy + u * 0.65);
+    } else if (sceneIdx === 2) {
+      // Triple bond N ≡ N coming together
+      const gap = u * (1.05 - 0.48 * ease);
+      const x1 = cx - gap, x2 = cx + gap;
+      // Bonds appear step by step
+      const bonds = [
+        { dy: 0, col: '#38bdf8', show: tNorm > 0.15, lbl: 'σ' },
+        { dy: -16, col: '#a78bfa', show: tNorm > 0.35, lbl: 'pπ–pπ' },
+        { dy: 16, col: '#a78bfa', show: tNorm > 0.55, lbl: 'pπ–pπ' }
+      ];
+      bonds.forEach(b => {
+        if (!b.show) return;
+        ctx2d.strokeStyle = b.col; ctx2d.lineWidth = 4;
+        ctx2d.beginPath(); ctx2d.moveTo(x1, cy + b.dy); ctx2d.lineTo(x2, cy + b.dy); ctx2d.stroke();
+      });
+      [x1, x2].forEach(x => {
+        ctx2d.fillStyle = '#0ea5e9';
+        ctx2d.beginPath(); ctx2d.arc(x, cy, u * 0.25, 0, Math.PI * 2); ctx2d.fill();
+        ctx2d.fillStyle = '#fff'; ctx2d.font = `800 ${Math.round(u * 0.24)}px Inter`;
+        ctx2d.textAlign = 'center'; ctx2d.textBaseline = 'middle';
+        ctx2d.fillText('N', x, cy);
+      });
+      if (tNorm > 0.55) {
+        ctx2d.fillStyle = '#c4b5fd'; ctx2d.font = '700 13px Inter';
+        ctx2d.fillText('1 σ + 2 pπ–pπ', cx, cy - u * 0.45);
+      }
+    } else if (sceneIdx === 3) {
+      // Cryosurgery -196°C ice crystal rings
+      for (let i = 0; i < 6; i++) {
+        const a = nowSec * 0.4 + (i * Math.PI) / 3;
+        ctx2d.strokeStyle = '#7dd3fc'; ctx2d.lineWidth = 2.5;
+        ctx2d.beginPath();
+        ctx2d.moveTo(cx, cy);
+        ctx2d.lineTo(cx + Math.cos(a) * u * 0.78, cy + Math.sin(a) * u * 0.78);
+        ctx2d.stroke();
+      }
+      ctx2d.fillStyle = 'rgba(14,165,233,0.18)';
+      ctx2d.beginPath(); ctx2d.arc(cx, cy, u * 0.44, 0, Math.PI * 2); ctx2d.fill();
+      ctx2d.strokeStyle = '#38bdf8'; ctx2d.lineWidth = 2; ctx2d.stroke();
+      ctx2d.fillStyle = '#e0f2fe'; ctx2d.font = '800 22px Inter'; ctx2d.textAlign = 'center'; ctx2d.textBaseline = 'middle';
+      ctx2d.fillText('-196°C', cx, cy - 8);
+      ctx2d.font = '600 12px Noto Sans Devanagari, Inter'; ctx2d.fillStyle = '#7dd3fc';
+      ctx2d.fillText(lang === 'hi' ? 'द्रव नाइट्रोजन' : 'Liquid Nitrogen', cx, cy + 16);
+    } else if (sceneIdx === 4) {
+      // Ammonia NH3 pyramidal with lone pair
+      const topY = cy - u * 0.25;
+      const hs = [[cx - u * 0.55, cy + u * 0.35], [cx, cy + u * 0.52], [cx + u * 0.55, cy + u * 0.35]];
+      ctx2d.strokeStyle = '#94a3b8'; ctx2d.lineWidth = 3;
+      hs.forEach(p => { ctx2d.beginPath(); ctx2d.moveTo(cx, topY); ctx2d.lineTo(p[0], p[1]); ctx2d.stroke(); });
+      // Lone pair lobe
+      ctx2d.fillStyle = 'rgba(250,204,21,0.18)';
+      ctx2d.strokeStyle = '#facc15'; ctx2d.lineWidth = 1.8;
+      ctx2d.beginPath(); ctx2d.ellipse(cx, topY - u * 0.38, 22, 30, 0, 0, Math.PI * 2); ctx2d.fill(); ctx2d.stroke();
+      drawElectron(cx - 7, topY - u * 0.42, '#facc15');
+      drawElectron(cx + 7, topY - u * 0.42, '#facc15');
+      ctx2d.fillStyle = '#38bdf8'; ctx2d.beginPath(); ctx2d.arc(cx, topY, 22, 0, Math.PI * 2); ctx2d.fill();
+      ctx2d.fillStyle = '#05070b'; ctx2d.font = '800 17px Inter'; ctx2d.textAlign = 'center'; ctx2d.textBaseline = 'middle';
+      ctx2d.fillText('N', cx, topY);
+      hs.forEach(p => {
+        ctx2d.fillStyle = '#e2e8f0'; ctx2d.beginPath(); ctx2d.arc(p[0], p[1], 14, 0, Math.PI * 2); ctx2d.fill();
+        ctx2d.fillStyle = '#05070b'; ctx2d.font = '800 13px Inter'; ctx2d.fillText('H', p[0], p[1]);
+      });
+      ctx2d.fillStyle = '#fde68a'; ctx2d.font = '700 12px Inter'; ctx2d.fillText('107° • Lone Pair', cx, cy + u * 0.82);
+    } else if (sceneIdx === 5) {
+      // Brown Ring Test tube
+      const tw = 68, th = u * 1.45, tx = cx - tw / 2, ty = cy - th / 2;
+      ctx2d.strokeStyle = 'rgba(226,232,240,0.6)'; ctx2d.lineWidth = 2.5;
+      ctx2d.beginPath();
+      ctx2d.roundRect(tx, ty, tw, th, [4, 4, 34, 34]);
+      ctx2d.stroke();
+      // Lower acid layer
+      ctx2d.fillStyle = 'rgba(148,163,184,0.22)';
+      ctx2d.fillRect(tx + 3, cy + 8, tw - 6, th / 2 - 22);
+      // Upper FeSO4 layer
+      ctx2d.fillStyle = 'rgba(52,211,153,0.2)';
+      ctx2d.fillRect(tx + 3, ty + 28, tw - 6, cy - ty - 28);
+      // Glowing Brown Ring
+      const alpha = Math.min(1, tNorm * 2.5);
+      ctx2d.fillStyle = `rgba(180, 83, 9, ${alpha})`;
+      ctx2d.fillRect(tx + 2, cy - 3, tw - 4, 11);
+      ctx2d.fillStyle = '#fbbf24'; ctx2d.font = '700 13px Noto Sans Devanagari, Inter'; ctx2d.textAlign = 'left';
+      ctx2d.fillText(lang === 'hi' ? '← भूरी वलय (FeSO₄·NO)' : '← Brown Ring (FeSO₄·NO)', tx + tw + 12, cy + 3);
+    }
+  }
+
+  function drawElectron(x, y, col) {
+    ctx2d.fillStyle = col;
+    ctx2d.beginPath(); ctx2d.arc(x, y, 5, 0, Math.PI * 2); ctx2d.fill();
+  }
+
+  /* ================= 3D ENGINE (PHYSICS + BIOLOGY) ================= */
+  let renderer3d = null, scene3d = null, camera3d = null, root3d = null;
+  let rotY = 0.25, rotX = 0.14, isDragging = false, prevX = 0, prevY = 0;
+  let projectedLabels = [];
+
+  function init3D() {
+    if (renderer3d) return;
+    renderer3d = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer3d.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    stage3d.appendChild(renderer3d.domElement);
+    scene3d = new THREE.Scene();
+    camera3d = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
+    camera3d.position.set(0, 0.4, 8.2);
+
+    const amb = new THREE.AmbientLight(0xffffff, 0.75);
+    const dir = new THREE.DirectionalLight(0xffffff, 0.9);
+    dir.position.set(4, 6, 8);
+    scene3d.add(amb, dir);
+
+    root3d = new THREE.Group();
+    scene3d.add(root3d);
+
+    stage3d.addEventListener('pointerdown', e => { isDragging = true; prevX = e.clientX; prevY = e.clientY; });
+    window.addEventListener('pointerup', () => { isDragging = false; });
+    window.addEventListener('pointermove', e => {
+      if (!isDragging) return;
+      rotY += (e.clientX - prevX) * 0.009;
+      rotX = Math.max(-0.85, Math.min(0.85, rotX + (e.clientY - prevY) * 0.009));
+      prevX = e.clientX; prevY = e.clientY;
+    });
+  }
+
+  function clear3D() {
+    while (root3d.children.length) root3d.remove(root3d.children[0]);
+    projectedLabels = [];
+    labels3d.innerHTML = '';
+  }
+
+  function add3DLabel(text, vec3, color = '#f8fafc') {
+    const el = document.createElement('div');
+    el.className = 'lbl3d';
+    el.style.color = color;
+    el.textContent = text;
+    labels3d.appendChild(el);
+    projectedLabels.push({ el, vec3: vec3.clone() });
+  }
+
+  function addRay3D(p1, p2, color) {
+    const geom = new THREE.BufferGeometry().setFromPoints([p1, p2]);
+    const mat = new THREE.LineBasicMaterial({ color });
+    root3d.add(new THREE.Line(geom, mat));
+  }
+
+  function build3DScene(subKey, idx) {
+    init3D();
+    resizeStages();
+    clear3D();
+    rotY = subKey === 'phys' ? 0.12 : 0.25;
+    rotX = 0.1;
+
+    if (subKey === 'phys') {
+      if (idx === 0) {
+        // Hero Prism + Laser
+        const prism = new THREE.Mesh(
+          new THREE.CylinderGeometry(1.45, 1.45, 1.8, 3),
+          new THREE.MeshPhongMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.35, shininess: 90 })
+        );
+        prism.rotation.x = Math.PI / 2;
+        root3d.add(prism);
+        addRay3D(new THREE.Vector3(-3.6, -0.3, 0), new THREE.Vector3(-0.7, 0.2, 0), 0xffffff);
+        [0xef4444, 0xf97316, 0xfacc15, 0x22c55e, 0x38bdf8, 0x818cf8, 0xc084fc].forEach((c, i) => {
+          addRay3D(new THREE.Vector3(0.6, 0.15 - i * 0.05, 0), new THREE.Vector3(3.4, -0.2 - i * 0.22, 0), c);
+        });
+      } else if (idx === 1) {
+        // Accurate Concave Mirror: Large aperture arc so BOTH rays hit mirror & meet at inverted image A'B'
+        const R = 3.2, cx = -1.2; // Center of curvature C = (-1.2, 0), Focus F = (0.4, 0), Pole P = (2.0, 0)
+        const arcPts = [];
+        for (let a = -0.58; a <= 0.58; a += 0.04) {
+          arcPts.push(new THREE.Vector3(cx + R * Math.cos(a), R * Math.sin(a), 0));
+        }
+        const mirrorCurve = new THREE.CatmullRomCurve3(arcPts);
+        const mirrorMesh = new THREE.Mesh(
+          new THREE.TubeGeometry(mirrorCurve, 32, 0.06, 10, false),
+          new THREE.MeshPhongMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.35 })
+        );
+        root3d.add(mirrorMesh);
+        // Principal axis
+        addRay3D(new THREE.Vector3(-3.5, 0, 0), new THREE.Vector3(2.6, 0, 0), 0x475569);
+        // Object AB at x = -2.4, h = 1.0
+        addRay3D(new THREE.Vector3(-2.4, 0, 0), new THREE.Vector3(-2.4, 1.0, 0), 0xffb800);
+        // Hit point on mirror for y = 1.0: x = cx + sqrt(R^2 - 1) ≈ 1.84
+        const hit1 = new THREE.Vector3(cx + Math.sqrt(R * R - 1), 1.0, 0);
+        addRay3D(new THREE.Vector3(-2.4, 1.0, 0), hit1, 0xffb800);
+        // Reflected through F(0.4, 0) to intersection with C-ray
+        const F = new THREE.Vector3(0.4, 0, 0);
+        const C = new THREE.Vector3(-1.2, 0, 0);
+        // Ray through C: passes (-2.4, 1.0) and (-1.2, 0) -> slope = -1/1.2 -> hits mirror around (1.6, -1.65)
+        const dirC = new THREE.Vector3(1.2, -1.0, 0).normalize();
+        const hit2 = C.clone().addScaledVector(dirC, R);
+        addRay3D(new THREE.Vector3(-2.4, 1.0, 0), hit2, 0xffb800);
+        // Image intersection near (-0.18, -0.85)
+        const imgTip = new THREE.Vector3(-0.22, -0.82, 0);
+        addRay3D(hit1, imgTip.clone().add(new THREE.Vector3(-0.5, -0.45, 0)), 0x00e5ff);
+        // Real Inverted Image A'B' (green)
+        addRay3D(new THREE.Vector3(-0.22, 0, 0), imgTip, 0x34d399);
+
+        add3DLabel(lang === 'hi' ? 'वस्तु (AB)' : 'Object (AB)', new THREE.Vector3(-2.4, 1.35, 0), '#ffb800');
+        add3DLabel('C', new THREE.Vector3(-1.2, -0.35, 0), '#cbd5e1');
+        add3DLabel('F', new THREE.Vector3(0.4, -0.35, 0), '#34d399');
+        add3DLabel('P', new THREE.Vector3(2.35, 0, 0), '#38bdf8');
+        add3DLabel("A'B'", new THREE.Vector3(-0.22, -1.2, 0), '#34d399');
+      } else if (idx === 2) {
+        // Glass Slab Refraction
+        const slab = new THREE.Mesh(
+          new THREE.BoxGeometry(4.6, 1.8, 1.4),
+          new THREE.MeshPhongMaterial({ color: 0x0ea5e9, transparent: true, opacity: 0.25 })
+        );
+        slab.position.y = -0.9;
+        root3d.add(slab);
+        addRay3D(new THREE.Vector3(0, 1.8, 0), new THREE.Vector3(0, -2.0, 0), 0x64748b); // Normal
+        addRay3D(new THREE.Vector3(-1.8, 1.5, 0), new THREE.Vector3(0, 0, 0), 0xffb800);
+        addRay3D(new THREE.Vector3(0, 0, 0), new THREE.Vector3(0.95, -1.8, 0), 0x00e5ff);
+        add3DLabel(lang === 'hi' ? 'वायु (n₁)' : 'Air (n₁)', new THREE.Vector3(1.5, 0.9, 0), '#ffb800');
+        add3DLabel(lang === 'hi' ? 'काँच (n₂)' : 'Glass (n₂)', new THREE.Vector3(-1.5, -0.9, 0), '#00e5ff');
+      } else if (idx === 3) {
+        // Optical Fibre TIR
+        const tube = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.62, 0.62, 5.4, 24, 1, true),
+          new THREE.MeshPhongMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.22, side: THREE.DoubleSide })
+        );
+        tube.rotation.z = Math.PI / 2;
+        root3d.add(tube);
+        const pts = [
+          new THREE.Vector3(-2.8, -0.2, 0),
+          new THREE.Vector3(-1.5, 0.55, 0),
+          new THREE.Vector3(0, -0.55, 0),
+          new THREE.Vector3(1.5, 0.55, 0),
+          new THREE.Vector3(2.8, -0.2, 0)
+        ];
+        for (let i = 0; i < pts.length - 1; i++) addRay3D(pts[i], pts[i + 1], 0xffb800);
+        add3DLabel('TIR (i > iᶜ)', new THREE.Vector3(0, 1.0, 0), '#ffb800');
+      } else if (idx === 4) {
+        // Convex Lens
+        const lens = new THREE.Mesh(
+          new THREE.SphereGeometry(1.5, 24, 24),
+          new THREE.MeshPhongMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.35 })
+        );
+        lens.scale.set(0.24, 1.15, 0.7);
+        root3d.add(lens);
+        [-0.9, 0, 0.9].forEach(y => {
+          addRay3D(new THREE.Vector3(-3.0, y, 0), new THREE.Vector3(0, y, 0), 0xffb800);
+          addRay3D(new THREE.Vector3(0, y, 0), new THREE.Vector3(2.3, 0, 0), 0x00e5ff);
+        });
+        add3DLabel('F₂', new THREE.Vector3(2.3, -0.45, 0), '#34d399');
+      } else if (idx === 5) {
+        // Prism Dispersion
+        const prism = new THREE.Mesh(
+          new THREE.CylinderGeometry(1.3, 1.3, 1.4, 3),
+          new THREE.MeshPhongMaterial({ color: 0x94a3b8, transparent: true, opacity: 0.32 })
+        );
+        prism.rotation.x = Math.PI / 2;
+        prism.position.x = -0.35;
+        root3d.add(prism);
+        addRay3D(new THREE.Vector3(-3.2, -0.3, 0), new THREE.Vector3(-0.95, 0.15, 0), 0xffffff);
+        [0xef4444, 0xf97316, 0xfacc15, 0x22c55e, 0x38bdf8, 0x818cf8, 0xc084fc].forEach((c, i) => {
+          addRay3D(new THREE.Vector3(0.25, 0.15 - i * 0.04, 0), new THREE.Vector3(2.6, 0.1 - i * 0.24, 0), c);
+        });
+        add3DLabel(lang === 'hi' ? 'लाल (R)' : 'Red (R)', new THREE.Vector3(2.75, 0.25, 0), '#f87171');
+        add3DLabel(lang === 'hi' ? 'बैंगनी (V)' : 'Violet (V)', new THREE.Vector3(2.75, -1.45, 0), '#c084fc');
+      }
+    } else if (subKey === 'bio') {
+      // Bio-luminescent 3D DNA / Replication / Central Dogma
+      const count = 16;
+      const baseColors = [[0x34d399, 0xf472b6], [0x38bdf8, 0xfbbf24]];
+      if (idx === 0 || idx === 2 || idx === 3) {
+        for (let i = 0; i < count; i++) {
+          const y = (i - count / 2) * 0.34;
+          const ang = i * 0.55;
+          const r = 1.05;
+          const p1 = new THREE.Vector3(Math.cos(ang) * r, y, Math.sin(ang) * r);
+          const p2 = new THREE.Vector3(-Math.cos(ang) * r, y, -Math.sin(ang) * r);
+          const s1 = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 12), new THREE.MeshPhongMaterial({ color: 0x34d399 }));
+          const s2 = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 12), new THREE.MeshPhongMaterial({ color: 0x38bdf8 }));
+          s1.position.copy(p1); s2.position.copy(p2);
+          root3d.add(s1, s2);
+          const pair = baseColors[i % 2];
+          const mid = new THREE.Vector3(0, y, 0);
+          addRay3D(p1, mid, pair[0]);
+          addRay3D(mid, p2, pair[1]);
+        }
+        if (idx === 0) {
+          add3DLabel("5' → 3'", new THREE.Vector3(1.5, 2.1, 0), '#34d399');
+          add3DLabel("3' → 5'", new THREE.Vector3(-1.5, -2.1, 0), '#38bdf8');
+        } else if (idx === 2) {
+          add3DLabel('A = T (2 H)', new THREE.Vector3(1.6, 0.5, 0), '#f472b6');
+          add3DLabel('G ≡ C (3 H)', new THREE.Vector3(-1.6, -0.5, 0), '#fbbf24');
+        } else if (idx === 3) {
+          add3DLabel('2.0 nm', new THREE.Vector3(0, 2.4, 0), '#34d399');
+          add3DLabel('3.4 nm', new THREE.Vector3(1.8, 0, 0), '#fbbf24');
+        }
+      } else if (idx === 1) {
+        // Single Nucleotide 3D
+        const phos = new THREE.Mesh(new THREE.SphereGeometry(0.42, 16, 16), new THREE.MeshPhongMaterial({ color: 0xfbbf24 }));
+        phos.position.set(-1.7, 0.5, 0);
+        const sugar = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.3, 5), new THREE.MeshPhongMaterial({ color: 0x34d399 }));
+        sugar.rotation.x = Math.PI / 2;
+        const base = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.55, 0.28), new THREE.MeshPhongMaterial({ color: 0xf472b6 }));
+        base.position.set(1.6, 0, 0);
+        root3d.add(phos, sugar, base);
+        addRay3D(phos.position, sugar.position, 0xffffff);
+        addRay3D(sugar.position, base.position, 0xffffff);
+        add3DLabel(lang === 'hi' ? 'फॉस्फेट' : 'Phosphate', new THREE.Vector3(-1.7, 1.25, 0), '#fbbf24');
+        add3DLabel(lang === 'hi' ? 'शर्करा' : 'Sugar', new THREE.Vector3(0, -1.0, 0), '#34d399');
+        add3DLabel(lang === 'hi' ? 'नाइट्रोजनी क्षार' : 'Base', new THREE.Vector3(1.6, 0.85, 0), '#f472b6');
+      } else if (idx === 4) {
+        // Replication Fork (Y-shape)
+        addRay3D(new THREE.Vector3(0, -2.2, 0), new THREE.Vector3(0, 0, 0), 0x34d399);
+        addRay3D(new THREE.Vector3(0, 0, 0), new THREE.Vector3(-1.6, 2.0, 0), 0x34d399);
+        addRay3D(new THREE.Vector3(0, 0, 0), new THREE.Vector3(1.6, 2.0, 0), 0x38bdf8);
+        addRay3D(new THREE.Vector3(-0.3, 0.2, 0.1), new THREE.Vector3(-1.3, 1.8, 0.1), 0xfbbf24);
+        const heli = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.12, 12, 24), new THREE.MeshPhongMaterial({ color: 0xf472b6 }));
+        root3d.add(heli);
+        add3DLabel(lang === 'hi' ? 'हेलिकेज़' : 'Helicase', new THREE.Vector3(0, -0.7, 0), '#f472b6');
+      } else if (idx === 5) {
+        // Central Dogma 3 nodes
+        const nodes = [
+          { x: -2.0, c: 0x34d399, t: 'DNA' },
+          { x: 0, c: 0x38bdf8, t: 'mRNA' },
+          { x: 2.0, c: 0xfbbf24, t: lang === 'hi' ? 'प्रोटीन' : 'Protein' }
+        ];
+        nodes.forEach(n => {
+          const m = new THREE.Mesh(new THREE.OctahedronGeometry(0.55, 1), new THREE.MeshPhongMaterial({ color: n.c }));
+          m.position.x = n.x;
+          root3d.add(m);
+          add3DLabel(n.t, new THREE.Vector3(n.x, 1.05, 0), '#' + n.c.toString(16));
+        });
+        addRay3D(new THREE.Vector3(-1.3, 0, 0), new THREE.Vector3(-0.65, 0, 0), 0xffffff);
+        addRay3D(new THREE.Vector3(0.65, 0, 0), new THREE.Vector3(1.3, 0, 0), 0xffffff);
+      }
+    }
+  }
+
+  function update3D(dt) {
+    if (!renderer3d || !root3d) return;
+    if (!isDragging) rotY += dt * 0.35;
+    root3d.rotation.y = rotY;
+    root3d.rotation.x = rotX;
+    renderer3d.render(scene3d, camera3d);
+
+    // Project 3D labels
+    const area = document.getElementById('stage-area');
+    const w = area.clientWidth, h = area.clientHeight;
+    projectedLabels.forEach(item => {
+      const v = item.vec3.clone().applyEuler(root3d.rotation).project(camera3d);
+      const sx = (v.x * 0.5 + 0.5) * w;
+      const sy = (-v.y * 0.5 + 0.5) * h;
+      item.el.style.left = Math.max(46, Math.min(w - 46, sx)) + 'px';
+      item.el.style.top = Math.max(20, Math.min(h - 20, sy)) + 'px';
+    });
+  }
+
+  /* ================= PURE MOTION MATH STAGE ================= */
+  function renderMathStage(idx, progress) {
+    if (idx === 0) {
+      stageMath.innerHTML = `
+        <div class="math-hero">
+          <span style="color:#a78bfa"><span class="frac"><span class="frac-num">d</span><span class="frac-den">dx</span></span></span>
+          <span style="color:#fbbf24">⇄</span>
+          <span style="color:#38bdf8">∫ dx</span>
+        </div>`;
+    } else if (idx === 1) {
+      stageMath.innerHTML = `
+        <div class="math-step lit">
+          <span class="math-step-tag">${lang === 'hi' ? 'सूत्र' : 'Formula'}</span>
+          <span class="math-eq" style="color:#a78bfa"><span class="frac"><span class="frac-num">d</span><span class="frac-den">dx</span></span> (x<sup>n</sup>) = n · x<sup>n−1</sup></span>
+        </div>
+        <div class="math-step ${progress > 0.35 ? 'lit' : ''}">
+          <span class="math-step-tag">${lang === 'hi' ? 'उदाहरण' : 'Example'}</span>
+          <span class="math-eq" style="color:#38bdf8"><span class="frac"><span class="frac-num">d</span><span class="frac-den">dx</span></span> (x<sup>3</sup>) = 3x<sup>2</sup></span>
+        </div>`;
+    } else if (idx === 2) {
+      const steps = [
+        { tag: lang === 'hi' ? 'प्रश्न' : 'Given', eq: 'y = x<sup>3</sup> + 5x<sup>2</sup> − 4x + 7', th: 0 },
+        { tag: lang === 'hi' ? 'चरण 1' : 'Step 1', eq: '<span class="frac"><span class="frac-num">dy</span><span class="frac-den">dx</span></span> = 3x<sup>2</sup> + 5(2x) − 4(1) + 0', th: 0.28 },
+        { tag: lang === 'hi' ? 'अंतिम उत्तर' : 'Result', eq: '<span style="color:#34d399"><span class="frac"><span class="frac-num">dy</span><span class="frac-den">dx</span></span> = 3x<sup>2</sup> + 10x − 4</span>', th: 0.58 }
+      ];
+      stageMath.innerHTML = steps.map(st => `
+        <div class="math-step ${progress >= st.th ? 'lit' : ''}">
+          <span class="math-step-tag">${st.tag}</span>
+          <span class="math-eq">${st.eq}</span>
+        </div>`).join('');
+    } else if (idx === 3) {
+      stageMath.innerHTML = `
+        <div class="math-step lit">
+          <span class="math-step-tag">${lang === 'hi' ? 'सूत्र' : 'Formula'}</span>
+          <span class="math-eq" style="color:#38bdf8">∫ x<sup>n</sup> dx = <span class="frac"><span class="frac-num">x<sup>n+1</sup></span><span class="frac-den">n + 1</span></span> + C</span>
+        </div>
+        <div class="math-step ${progress > 0.35 ? 'lit' : ''}">
+          <span class="math-step-tag">${lang === 'hi' ? 'उदाहरण' : 'Example'}</span>
+          <span class="math-eq" style="color:#fbbf24">∫ x<sup>2</sup> dx = <span class="frac"><span class="frac-num">x<sup>3</sup></span><span class="frac-den">3</span></span> + C</span>
+        </div>`;
+    } else if (idx === 4) {
+      const steps = [
+        { tag: lang === 'hi' ? 'प्रश्न' : 'Given', eq: 'I = ∫ (3x<sup>2</sup> + 10x − 4) dx', th: 0 },
+        { tag: lang === 'hi' ? 'चरण 1' : 'Step 1', eq: 'I = 3·<span class="frac"><span class="frac-num">x<sup>3</sup></span><span class="frac-den">3</span></span> + 10·<span class="frac"><span class="frac-num">x<sup>2</sup></span><span class="frac-den">2</span></span> − 4x + C', th: 0.28 },
+        { tag: lang === 'hi' ? 'अंतिम उत्तर' : 'Result', eq: '<span style="color:#34d399">I = x<sup>3</sup> + 5x<sup>2</sup> − 4x + C</span>', th: 0.58 }
+      ];
+      stageMath.innerHTML = steps.map(st => `
+        <div class="math-step ${progress >= st.th ? 'lit' : ''}">
+          <span class="math-step-tag">${st.tag}</span>
+          <span class="math-eq">${st.eq}</span>
+        </div>`).join('');
+    } else if (idx === 5) {
+      stageMath.innerHTML = `
+        <div class="cycle-box">
+          <div class="cycle-node" style="color:#a78bfa">f(x) = x<sup>3</sup> + 5x<sup>2</sup> − 4x</div>
+          <div class="cycle-arrows">
+            <span style="color:#fbbf24">↓ ${lang === 'hi' ? 'अवकलन (d/dx)' : 'Differentiate'}</span>
+            <span style="color:#38bdf8">↑ ${lang === 'hi' ? 'समाकलन (∫ dx)' : 'Integrate'}</span>
+          </div>
+          <div class="cycle-node" style="color:#34d399">f'(x) = 3x<sup>2</sup> + 10x − 4</div>
+        </div>`;
+    }
+  }
+
+  /* ================= MAIN ANIMATION LOOP ================= */
+  function loop(now) {
+    const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+    lastFrameTime = now;
+
+    if (views.player.classList.contains('active') && currentSubKey) {
+      const s = SUBJECTS[currentSubKey];
+      const sc = s.scenes[sceneIdx];
+      if (playing) {
+        sceneElapsed += dt * 1000 * speed;
+        if (sceneElapsed >= sc.dur) {
+          sceneElapsed = 0;
+          sceneIdx = (sceneIdx + 1) % s.scenes.length;
+          if (s.mode === '3d') build3DScene(currentSubKey, sceneIdx);
+          renderSceneUI();
+        }
+      }
+      const prog = Math.min(1, sceneElapsed / sc.dur);
+      document.getElementById('progress-fill').style.width = (prog * 100) + '%';
+
+      if (s.mode === '2d') drawChem2D(prog, now / 1000);
+      else if (s.mode === '3d') update3D(dt);
+      else if (s.mode === 'math') renderMathStage(sceneIdx, prog);
+    }
+    requestAnimationFrame(loop);
+  }
+
+  applyI18n();
+  requestAnimationFrame(loop);
+})();
+</script>
 </body>
 </html>
